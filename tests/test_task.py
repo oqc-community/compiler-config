@@ -31,7 +31,6 @@ from compiler_config import TaskConfig
                 "nested": {"values": [None, True, 7, 0.25, "result"]},
             },
         },
-        {"schema_version": "2.3"},
     ],
 )
 def test_task_json_round_trip_preserves_settings(settings):
@@ -82,6 +81,8 @@ def test_task_json_round_trip_preserves_settings(settings):
         ({"schema_version": "1.0\n"}, "schema_version"),
         ({"schema_version": " 1.0"}, "schema_version"),
         ({"schema_version": "1.0 "}, "schema_version"),
+        ({"schema_version": "1.1"}, "schema_version"),
+        ({"schema_version": "2.0"}, "schema_version"),
         ({"repeats": 1000}, "repeats"),
         ({"pipeline": "default"}, "pipeline"),
     ],

@@ -3,7 +3,7 @@
 """Pydantic task settings for compilation and execution, with builtin JSON values."""
 
 import json
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
 
@@ -20,11 +20,12 @@ class TaskConfig(BaseModel):
     without custom type wrappers.
 
     Attributes:
-        schema_version: JSON schema version in ``major.minor`` form. Defaults to
-            ``"1.0"`` and cannot be ``None``. Breaking changes to field names or
-            meaning increment the major version. New optional settings increment the
-            minor version. Validation fixes do not change the schema version. QAT
-            carries this value into ``task.schema_version`` and checks compatibility.
+        schema_version: JSON schema version in ``major.minor`` form. This model
+            only accepts ``"1.0"`` and uses it when the field is omitted. Breaking
+            changes to field names or meaning increment the major version. New
+            optional settings increment the minor version. Validation fixes do not
+            change the schema version. QAT carries this value into
+            ``task.schema_version`` and checks pipeline compatibility.
         shots: Positive integer shot count, or ``None`` by default. Booleans,
             strings and floating-point values are rejected. This model imposes no
             upper bound on the shot count.
@@ -38,12 +39,12 @@ class TaskConfig(BaseModel):
 
     Raises:
         pydantic.ValidationError: An unknown field, wrong type, non-positive shot
-            count, blank method name, invalid metadata or malformed version is given.
+            count, blank method name, invalid metadata or unsupported version is given.
     """
 
     model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
 
-    schema_version: str = Field(default="1.0", pattern=r"^[0-9]+\.[0-9]+$")
+    schema_version: Literal["1.0"] = "1.0"
     shots: Annotated[int, Field(gt=0)] | None = None
     post_selection: bool | None = None
     error_mitigation: Annotated[str, Field(pattern=r"\S")] | None = None

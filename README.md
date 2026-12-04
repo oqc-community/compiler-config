@@ -5,9 +5,10 @@ OQC's task level compiler configuration. The compiler-config package is an inter
 
 ## Task settings
 
-`TaskConfig` provides Pydantic v2 settings for the new compiler stack.
+`TaskConfig` provides Pydantic v2 settings for OQC's experimental compiler stack.
+It is not used by current production pipelines, which still use
+`compiler_config.config.CompilerConfig`.
 See the `compiler_config.task.TaskConfig` docstring for fields, defaults and schema version rules.
-Legacy pipelines keep using `compiler_config.config.CompilerConfig`.
 
 ```python
 from compiler_config import TaskConfig
