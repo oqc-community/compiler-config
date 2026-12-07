@@ -6,7 +6,7 @@ from datetime import datetime
 import pytest
 from pydantic import ValidationError
 
-from compiler_config import TaskConfig
+from compiler_config import TaskConfig, TaskConfigV1_0, parse_task_config_json
 
 
 @pytest.mark.parametrize(
@@ -49,6 +49,39 @@ def test_task_json_round_trip_preserves_settings(settings):
     }
     assert TaskConfig.model_validate_json(settings_json) == task_config
     assert TaskConfig.model_validate_json(json.dumps(settings)) == task_config
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        '{"shots": 1000}',
+        b'{"schema_version": "1.0", "shots": 1000}',
+        bytearray(b'{"schema_version": "1.0", "shots": 1000}'),
+    ],
+)
+def test_task_parser_selects_v1_0(payload):
+    settings = parse_task_config_json(payload)
+
+    assert isinstance(settings, TaskConfigV1_0)
+    assert settings == TaskConfig(shots=1000)
+
+
+@pytest.mark.parametrize(
+    "payload, message",
+    [
+        ('{"schema_version": "1.1"}', "union_tag_invalid"),
+        ('{"schema_version": "2.0"}', "union_tag_invalid"),
+        ('{"schema_version": null}', "union_tag_invalid"),
+        ('{"shots": "1000"}', "shots"),
+        ('{"schema_version": "1.0", "repeats": 1000}', "repeats"),
+        ('{"metadata": {"value": NaN}}', "metadata"),
+        ("[]", "model_attributes_type"),
+        ("{", "json_invalid"),
+    ],
+)
+def test_task_parser_rejects_invalid_payloads(payload, message):
+    with pytest.raises(ValidationError, match=message):
+        parse_task_config_json(payload)
 
 
 @pytest.mark.parametrize(
