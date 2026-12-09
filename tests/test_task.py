@@ -6,7 +6,7 @@ from datetime import datetime
 import pytest
 from pydantic import ValidationError
 
-from compiler_config import TaskConfig, TaskConfigV1_0, parse_task_config_json
+from compiler_config.task import TaskConfig, TaskConfigV1_0, parse_task_config_json
 
 
 @pytest.mark.parametrize(

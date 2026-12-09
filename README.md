@@ -11,7 +11,7 @@ It is not used by current production pipelines, which still use
 See the `compiler_config.task.TaskConfig` docstring for fields, defaults and schema version rules.
 
 ```python
-from compiler_config import TaskConfig, parse_task_config_json
+from compiler_config.task import TaskConfig, parse_task_config_json
 
 settings = TaskConfig(shots=1000, post_selection=False, metadata={"name": "experiment"})
 encoded = settings.model_dump_json()
@@ -20,7 +20,7 @@ restored = parse_task_config_json(encoded)
 
 `TaskConfig` and `TaskConfigV1_0` refer to the v1.0 model.
 Use `parse_task_config_json` to select the model from `schema_version`.
-Omitting the version selects v1.0; unsupported versions are rejected.
+Omitting the version selects v1.0. Unsupported versions are rejected.
 
 #### Licence
 
