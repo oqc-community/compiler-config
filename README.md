@@ -13,7 +13,7 @@ See the `compiler_config.task.TaskConfig` docstring for fields, defaults and sch
 ```python
 from compiler_config.task import TaskConfig, parse_task_config_json
 
-settings = TaskConfig(shots=1000, post_selection=False, metadata={"name": "experiment"})
+settings = TaskConfig(shots=1000, post_selection=False)
 encoded = settings.model_dump_json()
 restored = parse_task_config_json(encoded)
 ```

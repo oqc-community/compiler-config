@@ -2,7 +2,6 @@
 # Copyright (c) 2026 Oxford Quantum Circuits Ltd
 """Versioned Pydantic task settings for compilation and execution."""
 
-import json
 from typing import Annotated, Literal, TypeAlias
 
 from pydantic import (
@@ -10,9 +9,7 @@ from pydantic import (
     BeforeValidator,
     ConfigDict,
     Field,
-    JsonValue,
     TypeAdapter,
-    field_validator,
 )
 
 _DEFAULT_SCHEMA_VERSION = "1.0"
@@ -27,7 +24,10 @@ class TaskConfig(BaseModel):
     limits and supported methods. Legacy pipelines keep using ``CompilerConfig``.
 
     Use ``model_dump_json`` and ``model_validate_json`` for JSON round-tripping
-    without custom type wrappers.
+    without custom type wrappers. Field assignments are validated. Pydantic's
+    ``model_copy(update=...)`` does not validate updates and must only receive
+    trusted values. To validate a copied configuration, pass the updated field
+    dictionary to ``model_validate``.
 
     Attributes:
         schema_version: JSON schema version in ``major.minor`` form. This model
@@ -36,39 +36,29 @@ class TaskConfig(BaseModel):
             optional settings increment the minor version. Validation fixes do not
             change the schema version. QAT carries this value into
             ``task.schema_version`` and checks pipeline compatibility.
-        shots: Positive integer shot count, or ``None`` by default. Booleans,
-            strings and floating-point values are rejected. This model imposes no
-            upper bound on the shot count.
+        shots: Integer shot count from 1 to ``2**63 - 1``, or ``None`` by default.
+            The upper bound allows storage in a signed 64-bit IR attribute, not a
+            hardware batch limit. Booleans, strings and floating-point values are
+            rejected.
         post_selection: Whether to enable post-selection, or ``None`` by default.
             ``False`` explicitly disables it.
         error_mitigation: Method name containing a non-whitespace character, or
             ``None`` by default. QAT checks whether the method is supported.
-        metadata: Runtime metadata with string keys and JSON values, or ``None`` by
-            default. Nested objects, arrays and nulls are supported. Non-finite
-            numbers and non-JSON Python values are rejected.
 
     Raises:
-        pydantic.ValidationError: An unknown field, wrong type, non-positive shot
-            count, blank method name, invalid metadata or unsupported version is given.
+        pydantic.ValidationError: An unknown field, wrong type, shot count outside
+            the supported range, blank method name or unsupported version is given
+            during construction or assignment.
     """
 
-    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
+    model_config = ConfigDict(
+        extra="forbid", strict=True, allow_inf_nan=False, validate_assignment=True
+    )
 
     schema_version: Literal["1.0"] = _DEFAULT_SCHEMA_VERSION
-    shots: Annotated[int, Field(gt=0)] | None = None
+    shots: Annotated[int, Field(gt=0, le=2**63 - 1)] | None = None
     post_selection: bool | None = None
     error_mitigation: Annotated[str, Field(pattern=r"\S")] | None = None
-    metadata: dict[str, JsonValue] | None = None
-
-    @field_validator("metadata")
-    @classmethod
-    def _validate_metadata(
-        cls, metadata: dict[str, JsonValue] | None
-    ) -> dict[str, JsonValue] | None:
-        """Reject non-finite numbers that JsonValue can accept when decoding JSON."""
-        if metadata is not None:
-            json.dumps(metadata, allow_nan=False)
-        return metadata
 
 
 TaskConfigV1_0 = TaskConfig
