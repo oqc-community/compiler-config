@@ -7,7 +7,9 @@ dynamic = ["version"]
 authors = [
     { name = "Jamie Friel", email = "jfriel@oxfordquantumcircuits.com" }
 ]
-dependencies = []
+dependencies = [
+    "pydantic>=2.5,<3.0",
+]
 
 [project.urls]
 repository = "https://github.com/oqc-community/qat"
